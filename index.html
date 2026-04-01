@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaxBackUSA — Récupère ton remboursement IRS</title>
+<meta name="description" content="Tu as travaillé aux USA avec un visa ? Récupère ton remboursement IRS. Simulation gratuite, 20% uniquement après réception.">
+<meta property="og:title" content="TaxBackUSA — Récupère ton argent">
+<meta property="og:description" content="Visa de travail + W-2 = remboursement IRS. Simulation gratuite sur WhatsApp.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0a0f1e;
+  --navy-mid: #111827;
+  --navy-light: #1a2540;
+  --blue: #1d6ef5;
+  --blue-light: #3d8ef7;
+  --gold: #f0b429;
+  --gold-soft: rgba(240,180,41,0.12);
+  --white: #f8faff;
+  --muted: #8899bb;
+  --card-bg: #131c30;
+  --border: rgba(255,255,255,0.07);
+  --green: #10d98a;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--navy);
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+/* NOISE OVERLAY */
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* ── LANG SELECTOR ── */
+.lang-wrap {
+  position: fixed; top: 14px; right: 160px; z-index: 200;
+}
+.lang-pill {
+  position: relative;
+  display: flex; align-items: center; gap: 7px;
+  background: rgba(10,15,30,0.92);
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  padding: 8px 14px 8px 12px;
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+  transition: border-color 0.2s;
+}
+.lang-pill:hover { border-color: rgba(255,255,255,0.18); }
+.lang-pill select {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  width: 100%; height: 100%; font-size: 1rem;
+}
+.lang-flag { font-size: 1.05rem; pointer-events: none; }
+.lang-code { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.78rem; color: var(--white); pointer-events: none; }
+.lang-arrow { font-size: 0.55rem; color: var(--muted); pointer-events: none; }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 5%;
+  background: rgba(10,15,30,0.88); backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+  transition: padding 0.3s;
+}
+nav.scrolled { padding: 10px 5%; }
+.logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; }
+.logo span { color: var(--gold); }
+nav a.cta-nav {
+  background: var(--blue); color: white;
+  padding: 10px 20px; border-radius: 50px;
+  font-size: 0.84rem; font-weight: 500; text-decoration: none;
+  transition: background 0.2s, transform 0.2s; white-space: nowrap;
+}
+nav a.cta-nav:hover { background: var(--blue-light); transform: translateY(-1px); }
+
+/* ── FLOATING WHATSAPP ── */
+.wa-float {
+  position: fixed; bottom: 28px; right: 28px; z-index: 999;
+  width: 62px; height: 62px; border-radius: 50%;
+  background: #25D366;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 28px rgba(37,211,102,0.45);
+  cursor: pointer; text-decoration: none;
+  transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), box-shadow 0.3s;
+  animation: waFloat 2s ease-in-out infinite;
+}
+.wa-float:hover {
+  transform: scale(1.12);
+  box-shadow: 0 10px 40px rgba(37,211,102,0.6);
+}
+.wa-float svg { width: 30px; height: 30px; fill: white; }
+.wa-float-label {
+  position: absolute; right: 72px; top: 50%; transform: translateY(-50%);
+  background: white; color: #1a1a1a;
+  font-size: 0.82rem; font-weight: 500;
+  padding: 8px 16px; border-radius: 10px;
+  white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+  transform: translateY(-50%) translateX(8px);
+}
+.wa-float-label::after {
+  content: ''; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-left-color: white;
+}
+.wa-float:hover .wa-float-label { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+@keyframes waFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.wa-float:hover { animation: none; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 120px 5% 80px;
+  position: relative; overflow: hidden;
+}
+.hero::after {
+  content: ''; position: absolute;
+  width: 800px; height: 800px;
+  background: radial-gradient(circle, rgba(29,110,245,0.18) 0%, transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  pointer-events: none;
+  animation: heroGlow 6s ease-in-out infinite alternate;
+}
+@keyframes heroGlow {
+  0% { opacity: 0.6; transform: translate(-50%,-50%) scale(0.9); }
+  100% { opacity: 1; transform: translate(-50%,-50%) scale(1.15); }
+}
+
+/* Particle dots */
+.hero-particles {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+.hero-particles .dot {
+  position: absolute; border-radius: 50%;
+  background: var(--gold); opacity: 0.15;
+  animation: particleDrift linear infinite;
+}
+@keyframes particleDrift {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  10% { opacity: 0.15; }
+  90% { opacity: 0.15; }
+  100% { transform: translateY(-100vh) scale(0.3); opacity: 0; }
+}
+
+.badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--gold-soft); border: 1px solid rgba(240,180,41,0.3);
+  color: var(--gold); font-size: 0.78rem; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 8px 18px; border-radius: 50px; margin-bottom: 32px;
+  animation: fadeUp 0.6s ease both;
+}
+h1 {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(2.4rem, 6vw, 4.8rem);
+  line-height: 1.08; letter-spacing: -0.03em; max-width: 820px;
+  animation: fadeUp 0.6s 0.1s ease both;
+}
+h1 .accent {
+  color: var(--gold);
+  background: linear-gradient(135deg, var(--gold), #ffd666);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  max-width: 560px; color: var(--muted); font-size: 1.05rem;
+  margin-top: 24px; animation: fadeUp 0.6s 0.2s ease both;
+}
+.hero-cta {
+  display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+  margin-top: 44px; animation: fadeUp 0.6s 0.3s ease both;
+}
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--gold); color: var(--navy);
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+  padding: 16px 32px; border-radius: 50px; text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 8px 32px rgba(240,180,41,0.3);
+  position: relative; overflow: hidden;
+}
+.btn-primary::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+.btn-primary:hover::after { transform: translateX(100%); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(240,180,41,0.4); }
+
+.btn-secondary {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--white); font-size: 1rem;
+  padding: 16px 30px; border-radius: 50px; text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.btn-secondary:hover { border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.04); }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  margin-top: 72px; border: 1px solid var(--border);
+  border-radius: 20px; overflow: hidden; max-width: 760px; width: 100%;
+  animation: fadeUp 0.6s 0.4s ease both;
+}
+.stat {
+  flex: 1 1 160px; text-align: center; padding: 26px 16px;
+  border-right: 1px solid var(--border); background: var(--card-bg);
+  transition: background 0.3s;
+}
+.stat:hover { background: rgba(29,110,245,0.06); }
+.stat:last-child { border-right: none; }
+.stat-val {
+  font-family: 'Syne', sans-serif; font-size: 1.9rem; font-weight: 800;
+  color: var(--gold); line-height: 1;
+}
+.stat-label {
+  font-size: 0.75rem; color: var(--muted); margin-top: 6px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+
+/* ── SECTIONS ── */
+section { padding: 100px 5%; position: relative; z-index: 1; }
+.section-tag {
+  display: inline-block; font-size: 0.72rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--blue-light); font-weight: 500; margin-bottom: 16px;
+}
+h2 {
+  font-family: 'Syne', sans-serif; font-weight: 800;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 16px;
+}
+.section-lead { color: var(--muted); font-size: 1rem; max-width: 500px; margin-bottom: 52px; }
+
+/* ── ELIGIBILITY ── */
+#eligibilite { background: var(--navy-mid); }
+.conditions-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 20px; max-width: 980px;
+}
+.condition-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px 28px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s;
+}
+.condition-card:hover { border-color: rgba(29,110,245,0.4); transform: translateY(-4px); }
+.condition-card::before {
+  content: ''; position: absolute; top: -40px; right: -40px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(29,110,245,0.12), transparent 70%);
+  transition: opacity 0.3s;
+}
+.condition-card:hover::before { opacity: 1.5; }
+.cond-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; margin-bottom: 16px;
+  background: linear-gradient(135deg, rgba(29,110,245,0.15), rgba(29,110,245,0.05));
+  border: 1px solid rgba(29,110,245,0.15);
+}
+.cond-num {
+  font-family: 'Syne', sans-serif; font-size: 0.7rem; font-weight: 800;
+  color: var(--blue-light); letter-spacing: 0.08em;
+  margin-bottom: 10px; opacity: 0.6;
+}
+.cond-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+.cond-desc { color: var(--muted); font-size: 0.9rem; }
+
+/* ── PRICING ── */
+.pricing-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px; max-width: 740px;
+}
+.price-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 22px; padding: 36px 32px;
+  position: relative; transition: transform 0.3s;
+}
+.price-card:hover { transform: translateY(-4px); }
+.price-card.featured {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, #1a2540 0%, #0f1a30 100%);
+  box-shadow: 0 0 60px rgba(240,180,41,0.1);
+}
+.price-tag-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 10px; }
+.price-amount { font-family: 'Syne', sans-serif; font-size: 3rem; font-weight: 800; line-height: 1; color: var(--white); margin-bottom: 6px; }
+.price-amount.green { color: var(--green); }
+.price-sub { color: var(--muted); font-size: 0.87rem; margin-bottom: 24px; }
+.price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.price-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; color: var(--muted); }
+.price-features li .check {
+  width: 17px; height: 17px; border-radius: 50%;
+  background: rgba(16,217,138,0.15); color: var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; flex-shrink: 0; margin-top: 2px;
+}
+.price-badge {
+  position: absolute; top: 16px; right: 16px;
+  background: var(--gold); color: var(--navy);
+  font-family: 'Syne', sans-serif; font-weight: 700;
+  font-size: 0.65rem; letter-spacing: 0.04em;
+  padding: 4px 10px; border-radius: 50px;
+}
+.commission-banner {
+  max-width: 740px; margin-top: 24px;
+  background: linear-gradient(135deg, rgba(16,217,138,0.08), rgba(29,110,245,0.08));
+  border: 1px solid rgba(16,217,138,0.2);
+  border-radius: 14px; padding: 20px 24px;
+  display: flex; align-items: center; gap: 14px;
+}
+.comm-icon { font-size: 1.7rem; flex-shrink: 0; }
+.comm-text strong {
+  display: block; font-family: 'Syne', sans-serif; font-weight: 700;
+  font-size: 0.94rem; color: var(--green); margin-bottom: 4px;
+}
+.comm-text span { font-size: 0.86rem; color: var(--muted); }
+
+/* ── STEPS ── */
+#comment { background: var(--navy-mid); }
+.steps { display: flex; flex-direction: column; max-width: 640px; }
+.step { display: flex; gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--border); }
+.step:last-child { border-bottom: none; }
+.step-num-wrap { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.step-num {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--blue); color: white;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.92rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.step:hover .step-num { transform: scale(1.1); box-shadow: 0 0 20px rgba(29,110,245,0.4); }
+.step-line { width: 2px; flex: 1; background: var(--border); margin-top: 8px; }
+.step-body { padding-top: 6px; }
+.step-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+.step-desc { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+.doc-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.doc-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--navy-light); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 12px; font-size: 0.78rem; color: var(--muted);
+  transition: border-color 0.2s;
+}
+.doc-pill:hover { border-color: rgba(29,110,245,0.3); }
+
+/* ── TESTIMONIALS ── */
+#temoignages { background: var(--navy); overflow: hidden; }
+.testimonials-track {
+  display: flex; gap: 20px; max-width: 1100px;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  -ms-overflow-style: none; scrollbar-width: none;
+  padding-bottom: 8px;
+}
+.testimonials-track::-webkit-scrollbar { display: none; }
+.testimonial-card {
+  flex: 0 0 340px; scroll-snap-align: start;
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 28px 24px;
+  position: relative; transition: border-color 0.3s, transform 0.3s;
+}
+.testimonial-card:hover { border-color: rgba(240,180,41,0.3); transform: translateY(-3px); }
+.testi-stars { color: var(--gold); font-size: 0.85rem; letter-spacing: 2px; margin-bottom: 14px; }
+.testi-text { color: var(--muted); font-size: 0.9rem; line-height: 1.7; font-style: italic; margin-bottom: 18px; }
+.testi-author { display: flex; align-items: center; gap: 12px; }
+.testi-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.85rem; color: white;
+}
+.testi-info .testi-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem; }
+.testi-info .testi-meta { font-size: 0.76rem; color: var(--muted); }
+.testi-amount {
+  position: absolute; top: 20px; right: 20px;
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem;
+  color: var(--green);
+}
+.testimonials-dots {
+  display: flex; gap: 8px; justify-content: center; margin-top: 24px;
+}
+.testimonials-dots .dot-btn {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--border); border: none; cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.testimonials-dots .dot-btn.active { background: var(--gold); transform: scale(1.3); }
+
+/* ── ACCOUNTS ── */
+.accounts-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px; max-width: 860px;
+}
+.account-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; padding: 24px 20px;
+  transition: border-color 0.3s, transform 0.3s;
+  text-decoration: none; color: inherit;
+}
+.account-card:hover { border-color: rgba(29,110,245,0.4); transform: translateY(-3px); }
+.account-card.recommended { border-color: rgba(240,180,41,0.35); }
+.acct-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.acct-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+.acct-badge { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 9px; border-radius: 50px; font-weight: 600; }
+.acct-badge.rec { background: rgba(240,180,41,0.15); color: var(--gold); }
+.acct-badge.free { background: rgba(16,217,138,0.12); color: var(--green); }
+.acct-desc { color: var(--muted); font-size: 0.84rem; line-height: 1.6; }
+
+/* ── FAQ ── */
+.faq-list { max-width: 680px; display: flex; flex-direction: column; gap: 10px; }
+details {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden; transition: border-color 0.2s;
+}
+details[open] { border-color: rgba(29,110,245,0.35); }
+summary {
+  cursor: pointer; list-style: none; padding: 18px 22px;
+  font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.92rem;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+summary::-webkit-details-marker { display: none; }
+.faq-icon {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--navy-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.95rem; flex-shrink: 0;
+  transition: transform 0.3s, background 0.3s; color: var(--blue-light);
+}
+details[open] .faq-icon { transform: rotate(45deg); background: var(--blue); color: white; }
+.faq-body { padding: 0 22px 20px; color: var(--muted); font-size: 0.9rem; line-height: 1.75; }
+
+/* ── CTA FINAL ── */
+.cta-section {
+  text-align: center;
+  background: linear-gradient(135deg, var(--navy-light) 0%, var(--navy-mid) 100%);
+  border-top: 1px solid var(--border); padding: 110px 5%;
+  position: relative; overflow: hidden;
+}
+.cta-section::before {
+  content: ''; position: absolute; width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(240,180,41,0.08), transparent 70%);
+  top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none;
+}
+.cta-section h2 { max-width: 620px; margin: 0 auto 16px; }
+.cta-section p { color: var(--muted); max-width: 460px; margin: 0 auto 38px; font-size: 1rem; }
+.wa-preview {
+  display: inline-flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 20px;
+  font-size: 0.83rem; color: var(--muted);
+  max-width: 520px; text-align: left; margin-bottom: 32px;
+}
+.wa-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  flex-shrink: 0; box-shadow: 0 0 8px var(--green);
+  animation: waPulse 2s ease-in-out infinite;
+}
+@keyframes waPulse {
+  0%, 100% { box-shadow: 0 0 8px var(--green); }
+  50% { box-shadow: 0 0 18px var(--green), 0 0 30px rgba(16,217,138,0.3); }
+}
+
+/* ── FOOTER ── */
+footer {
+  background: var(--navy); border-top: 1px solid var(--border);
+  padding: 36px 5%;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+}
+footer p { color: var(--muted); font-size: 0.8rem; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.65s ease, transform 0.65s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* staggered reveal for child items */
+.reveal-stagger > * {
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.reveal-stagger.visible > *:nth-child(1) { transition-delay: 0s; }
+.reveal-stagger.visible > *:nth-child(2) { transition-delay: 0.1s; }
+.reveal-stagger.visible > *:nth-child(3) { transition-delay: 0.2s; }
+.reveal-stagger.visible > *:nth-child(4) { transition-delay: 0.25s; }
+.reveal-stagger.visible > *:nth-child(5) { transition-delay: 0.3s; }
+.reveal-stagger.visible > *:nth-child(6) { transition-delay: 0.35s; }
+.reveal-stagger.visible > * { opacity: 1; transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .lang-wrap { right: 14px; top: 64px; }
+  nav { padding: 14px 4%; }
+  .stat { flex: 1 1 100px; padding: 16px 8px; }
+  .stat-val { font-size: 1.4rem; }
+  .commission-banner { flex-direction: column; }
+  .testimonial-card { flex: 0 0 290px; }
+  .wa-float { width: 54px; height: 54px; bottom: 20px; right: 20px; }
+  .wa-float svg { width: 26px; height: 26px; }
+  .wa-float-label { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- FLOATING WHATSAPP -->
+<a href="#" class="wa-float" onclick="openWA();return false;" aria-label="Contact WhatsApp">
+  <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L0 24l6.335-1.524A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.817 9.817 0 01-5.001-1.368l-.36-.214-3.72.895.939-3.618-.234-.373A9.816 9.816 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+  <span class="wa-float-label" id="wa-float-text">Simulation gratuite →</span>
+</a>
+
+<!-- LANG SELECTOR -->
+<div class="lang-wrap">
+  <div class="lang-pill">
+    <span class="lang-flag" id="lFlag">🇫🇷</span>
+    <span class="lang-code" id="lCode">FR</span>
+    <span class="lang-arrow">▼</span>
+    <select id="langSel" onchange="setLang(this.value)">
+      <option value="fr" selected>🇫🇷 Français</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="it">🇮🇹 Italiano</option>
+      <option value="no">🇳🇴 Norsk</option>
+    </select>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Tax<span>Back</span>USA</div>
+  <a href="#" class="cta-nav" id="nav-cta" onclick="openWA();return false;">Simulation gratuite →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-particles" id="particles"></div>
+  <div class="badge" id="hero-badge">✦ Simulation 100% gratuite — Sans engagement</div>
+  <h1 id="hero-h1">Tu as bossé aux USA ?<br><span class="accent" id="hero-accent">Récupère ton argent.</span></h1>
+  <p class="hero-sub" id="hero-sub">Visa de travail + W-2 — tu as peut-être des milliers de dollars qui t'attendent. On s'occupe de tout. Tu paies seulement après avoir reçu ton remboursement.</p>
+  <div class="hero-cta">
+    <a href="#" class="btn-primary" onclick="openWA();return false;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L0 24l6.335-1.524A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.817 9.817 0 01-5.001-1.368l-.36-.214-3.72.895.939-3.618-.234-.373A9.816 9.816 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+      <span id="hero-btn1-txt">Simulation gratuite sur WhatsApp</span>
+    </a>
+    <a href="#comment" class="btn-secondary" id="hero-btn2">Comment ça marche</a>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val" data-count="3500" data-prefix="$">$0</div><div class="stat-label" id="stat1">Remboursement moyen</div></div>
+    <div class="stat"><div class="stat-val" data-count="3" data-suffix=" ans">0</div><div class="stat-label" id="stat2">Période récupérable</div></div>
+    <div class="stat"><div class="stat-val" data-count="6" data-suffix=" sem.">0</div><div class="stat-label" id="stat3">Délai IRS</div></div>
+    <div class="stat"><div class="stat-val" data-count="100" data-suffix="%">0</div><div class="stat-label" id="stat4">En ligne</div></div>
+  </div>
+</section>
+
+<!-- ELIGIBILITY -->
+<section id="eligibilite">
+  <span class="section-tag" id="elig-tag">Éligibilité</span>
+  <h2 id="elig-h2">3 conditions.<br>C'est tout.</h2>
+  <p class="section-lead" id="elig-lead">Si tu coches ces 3 cases, tu as droit à un remboursement IRS — peu importe où tu vis aujourd'hui.</p>
+  <div class="conditions-grid reveal reveal-stagger">
+    <div class="condition-card">
+      <div class="cond-icon">🛂</div>
+      <div class="cond-num">ÉTAPE 01</div>
+      <div class="cond-title" id="cond1-title">Visa de travail américain</div>
+      <div class="cond-desc" id="cond1-desc">H-1B, H-2B, H-2A, J-1, L-1, O-1, TN… Tout visa qui t'autorisait à travailler légalement aux USA.</div>
+    </div>
+    <div class="condition-card">
+      <div class="cond-icon">📄</div>
+      <div class="cond-num">ÉTAPE 02</div>
+      <div class="cond-title" id="cond2-title">Ton formulaire W-2</div>
+      <div class="cond-desc" id="cond2-desc">Le document fiscal que ton employeur américain t'a remis chaque année. Il montre tes revenus et taxes payées.</div>
+    </div>
+    <div class="condition-card">
+      <div class="cond-icon">💵</div>
+      <div class="cond-num">ÉTAPE 03</div>
+      <div class="cond-title" id="cond3-title">Un compte en dollars</div>
+      <div class="cond-desc" id="cond3-desc">Revolut, Wise, Payoneer… Tout compte acceptant les virements USD pour recevoir ton remboursement IRS.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="tarifs">
+  <span class="section-tag" id="price-tag">Tarifs</span>
+  <h2 id="price-h2">Simple, transparent<br>et sans risque.</h2>
+  <p class="section-lead" id="price-lead">La simulation est gratuite. Notre commission n'est due qu'après que tu aies reçu ton remboursement.</p>
+  <div class="pricing-grid reveal reveal-stagger">
+    <div class="price-card">
+      <div class="price-tag-label" id="step1-label">Étape 1</div>
+      <div class="price-amount">$0</div>
+      <div class="price-sub" id="step1-sub">Simulation d'éligibilité — gratuite et sans engagement</div>
+      <ul class="price-features">
+        <li><span class="check">✓</span><span id="f1">Analyse de ton W-2 et de ta situation</span></li>
+        <li><span class="check">✓</span><span id="f2">Estimation du montant remboursable</span></li>
+        <li><span class="check">✓</span><span id="f3">Réponse sous 24h sur WhatsApp</span></li>
+        <li><span class="check">✓</span><span id="f4">Aucun engagement</span></li>
+      </ul>
+      <br>
+      <a href="#" class="btn-primary" onclick="openWA();return false;" style="width:100%;justify-content:center;margin-top:8px;" id="step1-btn">Démarrer gratuitement</a>
+    </div>
+    <div class="price-card featured">
+      <div class="price-badge" id="after-badge">Après réception</div>
+      <div class="price-tag-label" id="step2-label">Étape 2 — Dossier complet</div>
+      <div class="price-amount green">20%</div>
+      <div class="price-sub" id="step2-sub">Commission prélevée uniquement après réception de ton remboursement IRS. Zéro risque.</div>
+      <ul class="price-features">
+        <li><span class="check">✓</span><span id="f5">Préparation complète de ta déclaration IRS</span></li>
+        <li><span class="check">✓</span><span id="f6">Soumission officielle à l'IRS en ton nom</span></li>
+        <li><span class="check">✓</span><span id="f7">Suivi jusqu'au remboursement</span></li>
+        <li><span class="check">✓</span><span id="f8">Support WhatsApp inclus</span></li>
+        <li><span class="check">✓</span><span id="f9">Tu ne paies que si tu reçois de l'argent</span></li>
+      </ul>
+      <br>
+      <a href="#" class="btn-primary" onclick="openWA();return false;" style="width:100%;justify-content:center;margin-top:8px;" id="step2-btn">Lancer ma demande</a>
+    </div>
+  </div>
+  <div class="commission-banner reveal">
+    <div class="comm-icon">🛡️</div>
+    <div class="comm-text">
+      <strong id="comm-strong">Paiement après réception — zéro risque pour toi</strong>
+      <span id="comm-span">Notre commission de 20% est prélevée uniquement après que l'IRS t'a envoyé ton remboursement. Si tu ne reçois rien, tu ne paies rien.</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="comment">
+  <span class="section-tag" id="how-tag">Comment ça marche</span>
+  <h2 id="how-h2">4 étapes.<br>Tout sur WhatsApp.</h2>
+  <p class="section-lead" id="how-lead">Pas de rendez-vous, pas de déplacement. Tout se passe en ligne.</p>
+  <div class="steps reveal">
+    <div class="step">
+      <div class="step-num-wrap"><div class="step-num">1</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-title" id="s1-title">Simulation gratuite</div>
+        <div class="step-desc" id="s1-desc">Tu nous envoies un message sur WhatsApp. On analyse ta situation et on t'indique sous 24h si tu es éligible et combien tu peux récupérer.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num-wrap"><div class="step-num">2</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-title" id="s2-title">Tu nous envoies tes documents</div>
+        <div class="step-desc" id="s2-desc">Via WhatsApp — photo ou PDF. On a besoin de ces 4 éléments :</div>
+        <div class="doc-pills">
+          <div class="doc-pill">📄 <span id="doc1">Formulaire W-2</span></div>
+          <div class="doc-pill">🛂 <span id="doc2">Photo du passeport</span></div>
+          <div class="doc-pill">✈️ <span id="doc3">Photo du visa</span></div>
+          <div class="doc-pill">🔢 <span id="doc4">Social Security Number</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num-wrap"><div class="step-num">3</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-title" id="s3-title">On soumet ta demande à l'IRS</div>
+        <div class="step-desc" id="s3-desc">On prépare et soumet officiellement ta déclaration. Suivi complet jusqu'à la validation par l'IRS.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num-wrap"><div class="step-num">4</div></div>
+      <div class="step-body">
+        <div class="step-title" id="s4-title">L'argent arrive sur ton compte</div>
+        <div class="step-desc" id="s4-desc">En 4 à 8 semaines, le remboursement arrive sur ton compte en dollars. Notre commission de 20% est réglée sur le montant reçu.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="temoignages">
+  <span class="section-tag" id="testi-tag">Témoignages</span>
+  <h2 id="testi-h2">Ils ont récupéré<br>leur argent.</h2>
+  <p class="section-lead" id="testi-lead">Des centaines de personnes ont déjà reçu leur remboursement IRS grâce à TaxBackUSA.</p>
+  <div class="testimonials-track reveal" id="testiTrack">
+    <div class="testimonial-card">
+      <div class="testi-amount">+$4 200</div>
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text" id="t1-text">J'avais travaillé 2 ans en Floride avec un J-1. Je ne savais même pas que je pouvais récupérer de l'argent. En 6 semaines c'était sur mon compte Revolut !</div>
+      <div class="testi-author">
+        <div class="testi-avatar">MC</div>
+        <div class="testi-info">
+          <div class="testi-name" id="t1-name">Marie C.</div>
+          <div class="testi-meta" id="t1-meta">J-1 · Floride · France 🇫🇷</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testi-amount">+$2 800</div>
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text" id="t2-text">Processus super simple. J'ai envoyé mes docs sur WhatsApp, ils ont tout géré. L'argent est arrivé en 5 semaines. Top service.</div>
+      <div class="testi-author">
+        <div class="testi-avatar">LP</div>
+        <div class="testi-info">
+          <div class="testi-name" id="t2-name">Lucas P.</div>
+          <div class="testi-meta" id="t2-meta">H-2B · Colorado · Espagne 🇪🇸</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testi-amount">+$5 100</div>
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text" id="t3-text">3 années de taxes récupérées d'un coup. Je ne pensais pas que c'était encore possible après tant de temps. Merci TaxBackUSA !</div>
+      <div class="testi-author">
+        <div class="testi-avatar">SA</div>
+        <div class="testi-info">
+          <div class="testi-name" id="t3-name">Sofia A.</div>
+          <div class="testi-meta" id="t3-meta">H-1B · New York · Italie 🇮🇹</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testi-amount">+$3 400</div>
+      <div class="testi-stars">★★★★★</div>
+      <div class="testi-text" id="t4-text">Sérieux et rapide. J'avais peur que ce soit compliqué mais ils m'ont accompagné à chaque étape. Je recommande à 100%.</div>
+      <div class="testi-author">
+        <div class="testi-avatar">EK</div>
+        <div class="testi-info">
+          <div class="testi-name" id="t4-name">Erik K.</div>
+          <div class="testi-meta" id="t4-meta">J-1 · Californie · Norvège 🇳🇴</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ACCOUNTS -->
+<section id="comptes" style="background:var(--navy-mid)">
+  <span class="section-tag" id="acc-tag">Compte en dollars</span>
+  <h2 id="acc-h2">Pas encore de<br>compte USD ?</h2>
+  <p class="section-lead" id="acc-lead">L'IRS envoie le remboursement en dollars. Voici les meilleures options — toutes gratuites.</p>
+  <div class="accounts-grid reveal reveal-stagger">
+    <a href="https://www.revolut.com" target="_blank" class="account-card recommended">
+      <div class="acct-top"><div class="acct-name">Revolut</div><span class="acct-badge rec" id="rec-badge">Recommandé</span></div>
+      <div class="acct-desc" id="rev-desc">Compte multi-devises avec IBAN USD intégré. Idéal pour recevoir les remboursements IRS. Disponible dans 50+ pays.</div>
+    </a>
+    <a href="https://wise.com" target="_blank" class="account-card">
+      <div class="acct-top"><div class="acct-name">Wise</div><span class="acct-badge free" id="free-badge1">Gratuit</span></div>
+      <div class="acct-desc" id="wise-desc">Compte USD avec routing number américain — parfait pour l'IRS. Disponible dans presque tous les pays.</div>
+    </a>
+    <a href="https://www.payoneer.com" target="_blank" class="account-card">
+      <div class="acct-top"><div class="acct-name">Payoneer</div><span class="acct-badge free" id="free-badge2">Gratuit</span></div>
+      <div class="acct-desc" id="pay-desc">Très populaire pour la diaspora. Compte USD avec carte. Accepté dans 200+ pays pour recevoir des virements US.</div>
+    </a>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2 id="cta-h2">Commence par la<br>simulation. C'est gratuit.</h2>
+  <p id="cta-p">Un message WhatsApp suffit. On te répond sous 24h avec le montant estimé de ton remboursement.</p>
+  <div class="wa-preview">
+    <div class="wa-dot"></div>
+    <span style="font-style:italic;color:rgba(255,255,255,0.45);" id="wa-msg">"Bonjour, je veux faire la simulation gratuite pour mon Tax Refund USA."</span>
+  </div>
+  <br>
+  <a href="#" class="btn-primary" onclick="openWA();return false;" style="font-size:1.05rem;padding:18px 38px;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L0 24l6.335-1.524A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.817 9.817 0 01-5.001-1.368l-.36-.214-3.72.895.939-3.618-.234-.373A9.816 9.816 0 012.182 12C2.182 6.57 6.57 2.182 12 2.182S21.818 6.57 21.818 12 17.43 21.818 12 21.818z"/></svg>
+    <span id="cta-btn-txt">Simulation gratuite — WhatsApp</span>
+  </a>
+  <p style="margin-top:16px;font-size:0.78rem;color:var(--muted);" id="cta-fine">Simulation gratuite · 20% uniquement après réception de ton remboursement</p>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <span class="section-tag" id="faq-tag">FAQ</span>
+  <h2 id="faq-h2">Questions fréquentes</h2>
+  <div class="faq-list reveal reveal-stagger">
+    <details><summary><span id="q1">La simulation est vraiment gratuite ?</span><span class="faq-icon">+</span></summary><div class="faq-body" id="a1">Oui, 100% gratuite et sans engagement. On analyse ta situation, on vérifie ton éligibilité et on t'indique le montant estimé que tu peux récupérer. Aucun frais à cette étape.</div></details>
+    <details><summary><span id="q2">Quand est-ce que je paie les 20% ?</span><span class="faq-icon">+</span></summary><div class="faq-body" id="a2">Notre commission de 20% est prélevée uniquement après que tu as reçu ton remboursement IRS. Si tu ne reçois rien, tu ne paies rien. C'est notre engagement.</div></details>
+    <details><summary><span id="q3">Je suis rentré depuis 3 ans — c'est encore possible ?</span><span class="faq-icon">+</span></summary><div class="faq-body" id="a3">Oui. L'IRS accepte les demandes jusqu'à 3 ans en arrière. Si tu as travaillé entre 2023 et 2025, tu peux encore réclamer ton remboursement.</div></details>
+    <details><summary><span id="q4">Je n'ai plus mon W-2 — que faire ?</span><span class="faq-icon">+</span></summary><div class="faq-body" id="a4">Tu peux le demander à ton ancien employeur ou le récupérer sur le portail IRS en ligne. On t'aide dans cette démarche — contacte-nous sur WhatsApp.</div></details>
+    <details><summary><span id="q5">C'est légal ?</span><span class="faq-icon">+</span></summary><div class="faq-body" id="a5">100% légal. Le Tax Refund est un droit prévu par la loi américaine. Si tu as payé trop de taxes, l'IRS est obligé de te rembourser sur demande.</div></details>
+    <details><summary><span id="q6">Revolut suffit pour recevoir l'argent ?</span><span class="faq-icon">+</span></summary><div class="faq-body" id="a6">Oui, un compte Revolut en USD est parfaitement accepté par l'IRS. Wise et Payoneer fonctionnent aussi très bien.</div></details>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo">Tax<span>Back</span>USA</div>
+  <p id="footer-p1">Service de récupération de taxes américaines — 100% en ligne · WhatsApp : +33 6 11 72 93 46</p>
+  <p id="footer-p2">© 2026 TaxBack USA — Simulation gratuite · Commission 20% après réception</p>
+</footer>
+
+<script>
+const WA = '33611729346';
+let LANG = 'fr';
+
+// ── TRANSLATIONS (full object) ──
+const T = {
+fr:{flag:'🇫🇷',code:'FR','wa-float-text':'Simulation gratuite →','nav-cta':'Simulation gratuite →','hero-badge':'✦ Simulation 100% gratuite — Sans engagement','hero-h1':'Tu as bossé aux USA ?','hero-accent':'Récupère ton argent.','hero-sub':"Visa de travail + W-2 — tu as peut-être des milliers de dollars qui t'attendent. On s'occupe de tout. Tu paies seulement après avoir reçu ton remboursement.",'hero-btn1-txt':'Simulation gratuite sur WhatsApp','hero-btn2':'Comment ça marche','stat1':'Remboursement moyen','stat2':'Période récupérable','stat3':'Délai IRS','stat4':'En ligne','elig-tag':'Éligibilité','elig-h2':'3 conditions.<br>C\'est tout.','elig-lead':"Si tu coches ces 3 cases, tu as droit à un remboursement IRS — peu importe où tu vis aujourd'hui.",'cond1-title':'Visa de travail américain','cond1-desc':"H-1B, H-2B, H-2A, J-1, L-1, O-1, TN… Tout visa qui t'autorisait à travailler légalement aux USA.",'cond2-title':'Ton formulaire W-2','cond2-desc':"Le document fiscal que ton employeur américain t'a remis chaque année.",'cond3-title':'Un compte en dollars','cond3-desc':"Revolut, Wise, Payoneer… Tout compte acceptant les virements USD.",'price-tag':'Tarifs','price-h2':'Simple, transparent<br>et sans risque.','price-lead':"La simulation est gratuite. Notre commission n'est due qu'après réception de ton remboursement.",'step1-label':'Étape 1','step1-sub':"Simulation d'éligibilité — gratuite et sans engagement",'f1':"Analyse de ton W-2 et de ta situation",'f2':'Estimation du montant remboursable','f3':'Réponse sous 24h sur WhatsApp','f4':'Aucun engagement','step1-btn':'Démarrer gratuitement','after-badge':'Après réception','step2-label':'Étape 2 — Dossier complet','step2-sub':"Commission prélevée uniquement après réception de ton remboursement IRS. Zéro risque.",'f5':'Préparation complète de ta déclaration IRS','f6':"Soumission officielle à l'IRS en ton nom",'f7':"Suivi jusqu'au remboursement",'f8':'Support WhatsApp inclus','f9':"Tu ne paies que si tu reçois de l'argent",'step2-btn':'Lancer ma demande','comm-strong':'Paiement après réception — zéro risque pour toi','comm-span':"Notre commission de 20% est prélevée uniquement après que l'IRS t'a envoyé ton remboursement. Si tu ne reçois rien, tu ne paies rien.",'how-tag':'Comment ça marche','how-h2':'4 étapes.<br>Tout sur WhatsApp.','how-lead':"Pas de rendez-vous, pas de déplacement. Tout se passe en ligne.",'s1-title':'Simulation gratuite','s1-desc':"Tu nous envoies un message sur WhatsApp. On analyse ta situation et on t'indique sous 24h si tu es éligible et combien tu peux récupérer.",'s2-title':'Tu nous envoies tes documents','s2-desc':'Via WhatsApp — photo ou PDF. On a besoin de ces 4 éléments :','doc1':'Formulaire W-2','doc2':'Photo du passeport','doc3':'Photo du visa','doc4':'Social Security Number','s3-title':"On soumet ta demande à l'IRS",'s3-desc':"On prépare et soumet officiellement ta déclaration. Suivi complet jusqu'à la validation.",'s4-title':"L'argent arrive sur ton compte",'s4-desc':"En 4 à 8 semaines, le remboursement arrive sur ton compte. Notre commission de 20% est réglée sur le montant reçu.",'acc-tag':'Compte en dollars','acc-h2':'Pas encore de<br>compte USD ?','acc-lead':"L'IRS envoie le remboursement en dollars. Voici les meilleures options — toutes gratuites.",'rec-badge':'Recommandé','free-badge1':'Gratuit','free-badge2':'Gratuit','rev-desc':'Compte multi-devises avec IBAN USD intégré. Idéal pour recevoir les remboursements IRS.','wise-desc':"Compte USD avec routing number américain — parfait pour l'IRS.",'pay-desc':'Très populaire pour la diaspora. Compte USD avec carte. Accepté dans 200+ pays.','cta-h2':"Commence par la<br>simulation. C'est gratuit.",'cta-p':"Un message WhatsApp suffit. On te répond sous 24h avec le montant estimé.",'wa-msg':'"Bonjour, je veux faire la simulation gratuite pour mon Tax Refund USA."','cta-btn-txt':'Simulation gratuite — WhatsApp','cta-fine':'Simulation gratuite · 20% uniquement après réception','testi-tag':'Témoignages','testi-h2':'Ils ont récupéré<br>leur argent.','testi-lead':'Des centaines de personnes ont déjà reçu leur remboursement IRS grâce à TaxBackUSA.','t1-text':"J'avais travaillé 2 ans en Floride avec un J-1. Je ne savais même pas que je pouvais récupérer de l'argent. En 6 semaines c'était sur mon compte Revolut !",'t1-name':'Marie C.','t1-meta':'J-1 · Floride · France 🇫🇷','t2-text':"Processus super simple. J'ai envoyé mes docs sur WhatsApp, ils ont tout géré. L'argent est arrivé en 5 semaines. Top service.",'t2-name':'Lucas P.','t2-meta':'H-2B · Colorado · Espagne 🇪🇸','t3-text':"3 années de taxes récupérées d'un coup. Je ne pensais pas que c'était encore possible après tant de temps. Merci TaxBackUSA !",'t3-name':'Sofia A.','t3-meta':'H-1B · New York · Italie 🇮🇹','t4-text':"Sérieux et rapide. J'avais peur que ce soit compliqué mais ils m'ont accompagné à chaque étape. Je recommande à 100%.",'t4-name':'Erik K.','t4-meta':'J-1 · Californie · Norvège 🇳🇴','faq-tag':'FAQ','faq-h2':'Questions fréquentes','q1':'La simulation est vraiment gratuite ?','a1':"Oui, 100% gratuite et sans engagement. Aucun frais à cette étape.",'q2':'Quand est-ce que je paie les 20% ?','a2':"Après réception de ton remboursement IRS. Si tu ne reçois rien, tu ne paies rien.",'q3':"Je suis rentré depuis 3 ans — c'est encore possible ?",'a3':"Oui. L'IRS accepte les demandes jusqu'à 3 ans en arrière (2023–2025).",'q4':"Je n'ai plus mon W-2 — que faire ?",'a4':"Demande-le à ton ancien employeur ou récupère-le sur le portail IRS. On t'aide sur WhatsApp.",'q5':"C'est légal ?",'a5':"100% légal. Le Tax Refund est un droit prévu par la loi américaine.",'q6':"Revolut suffit pour recevoir l'argent ?",'a6':"Oui, parfaitement accepté par l'IRS. Wise et Payoneer aussi.",'footer-p1':'Service de récupération de taxes américaines — 100% en ligne · WhatsApp : +33 6 11 72 93 46','footer-p2':'© 2026 TaxBack USA — Simulation gratuite · Commission 20% après réception','wa-text':"Bonjour, je veux faire la simulation gratuite pour mon Tax Refund USA. J'ai travaillé aux États-Unis avec un visa de travail."},
+en:{flag:'🇬🇧',code:'EN','wa-float-text':'Free simulation →','nav-cta':'Free simulation →','hero-badge':'✦ 100% Free Simulation — No Commitment','hero-h1':'Worked in the USA?','hero-accent':'Get your money back.','hero-sub':"Work visa + W-2 — you may have thousands of dollars waiting for you. We handle everything. You pay only after receiving your refund.",'hero-btn1-txt':'Free simulation on WhatsApp','hero-btn2':'How it works','stat1':'Average refund','stat2':'Recoverable period','stat3':'IRS delay','stat4':'Online','elig-tag':'Eligibility','elig-h2':'3 conditions.<br>That\'s all.','elig-lead':"If you tick these 3 boxes, you're entitled to an IRS refund — no matter where you live today.",'cond1-title':'US Work Visa','cond1-desc':"H-1B, H-2B, H-2A, J-1, L-1, O-1, TN… Any visa that allowed you to legally work in the USA.",'cond2-title':'Your W-2 Form','cond2-desc':"The tax document your American employer gave you each year.",'cond3-title':'A Dollar Account','cond3-desc':"Revolut, Wise, Payoneer… Any account accepting USD transfers.",'price-tag':'Pricing','price-h2':'Simple, transparent<br>and risk-free.','price-lead':"The simulation is free. Our commission is only due after you receive your refund.",'step1-label':'Step 1','step1-sub':"Eligibility check — free and no commitment",'f1':"Analysis of your W-2 and situation",'f2':'Estimated refund amount','f3':'Reply within 24h on WhatsApp','f4':'No commitment','step1-btn':'Start for free','after-badge':'After receipt','step2-label':'Step 2 — Full file','step2-sub':"Commission charged only after you receive your IRS refund. Zero risk.",'f5':'Full preparation of your IRS return','f6':"Official submission to the IRS on your behalf",'f7':"Follow-up until your refund",'f8':'WhatsApp support included','f9':"You only pay if you receive money",'step2-btn':'Start my claim','comm-strong':'Pay after receipt — zero risk for you','comm-span':"Our 20% commission is charged only after the IRS sends you your refund. If you receive nothing, you pay nothing.",'how-tag':'How it works','how-h2':'4 steps.<br>All on WhatsApp.','how-lead':"No appointments, no travel. Everything happens online.",'s1-title':'Free simulation','s1-desc':"Send us a WhatsApp message. We analyse your situation and tell you within 24h if you're eligible and how much you can recover.",'s2-title':'Send us your documents','s2-desc':'Via WhatsApp — photo or PDF. We need these 4 items:','doc1':'W-2 Form','doc2':'Passport photo','doc3':'Visa photo','doc4':'Social Security Number','s3-title':"We submit your claim to the IRS",'s3-desc':"We prepare and officially submit your return. Full follow-up until IRS validation.",'s4-title':"Money arrives in your account",'s4-desc':"In 4 to 8 weeks, the refund arrives in your dollar account. Our 20% commission is settled from the amount received.",'acc-tag':'Dollar account','acc-h2':'No USD account<br>yet?','acc-lead':"The IRS sends refunds in dollars. Here are the best options — all free.",'rec-badge':'Recommended','free-badge1':'Free','free-badge2':'Free','rev-desc':'Multi-currency account with integrated USD IBAN. Ideal for receiving IRS refunds.','wise-desc':"USD account with US routing number — perfect for the IRS.",'pay-desc':'Very popular with the diaspora. USD account with card. Accepted in 200+ countries.','cta-h2':"Start with the<br>simulation. It's free.",'cta-p':"One WhatsApp message is enough. We reply within 24h with your estimated refund.",'wa-msg':'"Hello, I want to do the free simulation for my USA Tax Refund."','cta-btn-txt':'Free simulation — WhatsApp','cta-fine':'Free simulation · 20% only after receiving your refund','testi-tag':'Testimonials','testi-h2':'They got their<br>money back.','testi-lead':'Hundreds of people have already received their IRS refund thanks to TaxBackUSA.','t1-text':"I worked 2 years in Florida on a J-1. I didn't even know I could get money back. In 6 weeks it was in my Revolut account!",'t1-name':'Marie C.','t1-meta':'J-1 · Florida · France 🇫🇷','t2-text':"Super simple process. I sent my docs on WhatsApp, they handled everything. Money arrived in 5 weeks. Top service.",'t2-name':'Lucas P.','t2-meta':'H-2B · Colorado · Spain 🇪🇸','t3-text':"3 years of taxes recovered at once. I didn't think it was still possible after so long. Thanks TaxBackUSA!",'t3-name':'Sofia A.','t3-meta':'H-1B · New York · Italy 🇮🇹','t4-text':"Serious and fast. I was worried it would be complicated but they guided me every step. 100% recommend.",'t4-name':'Erik K.','t4-meta':'J-1 · California · Norway 🇳🇴','faq-tag':'FAQ','faq-h2':'Frequently Asked Questions','q1':'Is the simulation really free?','a1':"Yes, 100% free and no commitment.",'q2':'When do I pay the 20%?','a2':"After you receive your IRS refund. If you receive nothing, you pay nothing.",'q3':"I left 3 years ago — is it still possible?",'a3':"Yes. The IRS accepts claims up to 3 years back (2023–2025).",'q4':"I no longer have my W-2 — what to do?",'a4':"Request it from your former employer or retrieve it on the IRS portal. We can help on WhatsApp.",'q5':'Is it legal?','a5':"100% legal. The Tax Refund is a right under US law.",'q6':'Is Revolut enough to receive the money?','a6':"Yes, perfectly accepted by the IRS. Wise and Payoneer also work great.",'footer-p1':'American tax recovery service — 100% online · WhatsApp: +33 6 11 72 93 46','footer-p2':'© 2026 TaxBack USA — Free simulation · 20% commission after receipt','wa-text':'Hello, I want to do the free simulation for my USA Tax Refund. I worked in the United States on a work visa.'},
+es:{flag:'🇪🇸',code:'ES','wa-float-text':'Simulación gratuita →','nav-cta':'Simulación gratuita →','hero-badge':'✦ Simulación 100% gratuita — Sin compromiso','hero-h1':'¿Trabajaste en EE.UU.?','hero-accent':'Recupera tu dinero.','hero-sub':"Visa de trabajo + W-2 — puede que tengas miles de dólares esperándote. Nos encargamos de todo. Solo pagas después de recibir tu reembolso.",'hero-btn1-txt':'Simulación gratuita por WhatsApp','hero-btn2':'Cómo funciona','stat1':'Reembolso medio','stat2':'Período recuperable','stat3':'Plazo IRS','stat4':'En línea','elig-tag':'Elegibilidad','elig-h2':'3 condiciones.<br>Eso es todo.','elig-lead':"Si marcas estas 3 casillas, tienes derecho a un reembolso del IRS — sin importar dónde vivas.",'cond1-title':'Visa de trabajo estadounidense','cond1-desc':"H-1B, H-2B, H-2A, J-1, L-1, O-1, TN… Cualquier visa que te autorizara a trabajar en EE.UU.",'cond2-title':'Tu formulario W-2','cond2-desc':"El documento fiscal que tu empleador estadounidense te entregó cada año.",'cond3-title':'Una cuenta en dólares','cond3-desc':"Revolut, Wise, Payoneer… Cualquier cuenta que acepte transferencias en USD.",'price-tag':'Precios','price-h2':'Simple, transparente<br>y sin riesgo.','price-lead':"La simulación es gratuita. Nuestra comisión solo se debe después de que recibas tu reembolso.",'step1-label':'Paso 1','step1-sub':"Verificación de elegibilidad — gratuita y sin compromiso",'f1':"Análisis de tu W-2 y situación",'f2':'Estimación del monto reembolsable','f3':'Respuesta en 24h por WhatsApp','f4':'Sin compromiso','step1-btn':'Empezar gratis','after-badge':'Tras recibir','step2-label':'Paso 2 — Expediente completo','step2-sub':"Comisión cobrada solo después de recibir tu reembolso del IRS. Cero riesgo.",'f5':'Preparación completa de tu declaración IRS','f6':"Presentación oficial al IRS en tu nombre",'f7':"Seguimiento hasta tu reembolso",'f8':'Soporte por WhatsApp incluido','f9':"Solo pagas si recibes dinero",'step2-btn':'Iniciar mi solicitud','comm-strong':'Pago tras recibir — cero riesgo para ti','comm-span':"Nuestra comisión del 20% se cobra solo después de que el IRS te envíe tu reembolso. Si no recibes nada, no pagas nada.",'how-tag':'Cómo funciona','how-h2':'4 pasos.<br>Todo por WhatsApp.','how-lead':"Sin citas, sin desplazamientos. Todo ocurre en línea.",'s1-title':'Simulación gratuita','s1-desc':"Envíanos un mensaje por WhatsApp. Analizamos tu situación y te indicamos en 24h si eres elegible y cuánto puedes recuperar.",'s2-title':'Envíanos tus documentos','s2-desc':'Por WhatsApp — foto o PDF. Necesitamos estos 4 elementos:','doc1':'Formulario W-2','doc2':'Foto del pasaporte','doc3':'Foto del visado','doc4':'Social Security Number','s3-title':"Presentamos tu solicitud al IRS",'s3-desc':"Preparamos y presentamos oficialmente tu declaración. Seguimiento completo.",'s4-title':"El dinero llega a tu cuenta",'s4-desc':"En 4-8 semanas, el reembolso llega a tu cuenta en dólares. Nuestra comisión del 20% se liquida sobre el monto recibido.",'acc-tag':'Cuenta en dólares','acc-h2':'¿Aún sin cuenta<br>en USD?','acc-lead':"El IRS envía los reembolsos en dólares. Aquí están las mejores opciones — todas gratuitas.",'rec-badge':'Recomendado','free-badge1':'Gratis','free-badge2':'Gratis','rev-desc':'Cuenta multidivisa con IBAN USD integrado. Ideal para recibir reembolsos del IRS.','wise-desc':"Cuenta USD con número de ruta americano — perfecto para el IRS.",'pay-desc':'Muy popular en la diáspora. Cuenta USD con tarjeta. Aceptada en 200+ países.','cta-h2':"Empieza con la<br>simulación. Es gratis.",'cta-p':"Un mensaje de WhatsApp es suficiente. Te respondemos en 24h con el monto estimado.",'wa-msg':'"Hola, quiero hacer la simulación gratuita para mi Tax Refund de EE.UU."','cta-btn-txt':'Simulación gratuita — WhatsApp','cta-fine':'Simulación gratuita · 20% solo tras recibir tu reembolso','testi-tag':'Testimonios','testi-h2':'Recuperaron<br>su dinero.','testi-lead':'Cientos de personas ya han recibido su reembolso IRS gracias a TaxBackUSA.','t1-text':"Trabajé 2 años en Florida con un J-1. ¡No sabía que podía recuperar dinero! En 6 semanas estaba en mi cuenta Revolut.",'t1-name':'Marie C.','t1-meta':'J-1 · Florida · Francia 🇫🇷','t2-text':"Proceso super simple. Envié mis docs por WhatsApp, ellos se encargaron de todo. El dinero llegó en 5 semanas.",'t2-name':'Lucas P.','t2-meta':'H-2B · Colorado · España 🇪🇸','t3-text':"3 años de impuestos recuperados de golpe. No pensaba que fuera posible después de tanto tiempo. ¡Gracias TaxBackUSA!",'t3-name':'Sofia A.','t3-meta':'H-1B · Nueva York · Italia 🇮🇹','t4-text':"Serios y rápidos. Tenía miedo de que fuera complicado pero me acompañaron en cada paso. ¡100% recomendado!",'t4-name':'Erik K.','t4-meta':'J-1 · California · Noruega 🇳🇴','faq-tag':'FAQ','faq-h2':'Preguntas frecuentes','q1':'¿La simulación es realmente gratuita?','a1':"Sí, 100% gratuita y sin compromiso.",'q2':'¿Cuándo pago el 20%?','a2':"Después de recibir tu reembolso. Si no recibes nada, no pagas nada.",'q3':"Volví hace 3 años — ¿todavía es posible?",'a3':"Sí. El IRS acepta solicitudes hasta 3 años atrás (2023–2025).",'q4':"Ya no tengo mi W-2 — ¿qué hago?",'a4':"Pídelo a tu ex empleador o recupéralo en el portal del IRS.",'q5':'¿Es legal?','a5':"100% legal. El Tax Refund es un derecho según la ley estadounidense.",'q6':'¿Revolut es suficiente?','a6':"Sí, perfectamente aceptado. Wise y Payoneer también.",'footer-p1':'Servicio de recuperación de impuestos americanos — 100% en línea · WhatsApp: +33 6 11 72 93 46','footer-p2':'© 2026 TaxBack USA — Simulación gratuita · Comisión 20% tras recepción','wa-text':'Hola, quiero hacer la simulación gratuita para mi Tax Refund de EE.UU. Trabajé en los Estados Unidos con una visa de trabajo.'},
+it:{flag:'🇮🇹',code:'IT','wa-float-text':'Simulazione gratuita →','nav-cta':'Simulazione gratuita →','hero-badge':'✦ Simulazione 100% gratuita — Senza impegno','hero-h1':'Hai lavorato negli USA?','hero-accent':'Recupera i tuoi soldi.','hero-sub':"Visto di lavoro + W-2 — potresti avere migliaia di dollari che ti aspettano. Ci occupiamo di tutto. Paghi solo dopo aver ricevuto il rimborso.",'hero-btn1-txt':'Simulazione gratuita su WhatsApp','hero-btn2':'Come funziona','stat1':'Rimborso medio','stat2':'Periodo recuperabile','stat3':'Tempi IRS','stat4':'Online','elig-tag':'Idoneità','elig-h2':'3 condizioni.<br>Nient\'altro.','elig-lead':"Se spunti queste 3 caselle, hai diritto a un rimborso IRS — ovunque tu viva oggi.",'cond1-title':'Visto di lavoro americano','cond1-desc':"H-1B, H-2B, H-2A, J-1, L-1, O-1, TN… Qualsiasi visto che ti autorizzasse a lavorare negli USA.",'cond2-title':'Il tuo modulo W-2','cond2-desc':"Il documento fiscale del tuo datore di lavoro americano.",'cond3-title':'Un conto in dollari','cond3-desc':"Revolut, Wise, Payoneer… Qualsiasi conto che accetti bonifici in USD.",'price-tag':'Prezzi','price-h2':'Semplice, trasparente<br>e senza rischi.','price-lead':"La simulazione è gratuita. La nostra commissione è dovuta solo dopo la ricezione.",'step1-label':'Fase 1','step1-sub':"Verifica idoneità — gratuita e senza impegno",'f1':"Analisi del tuo W-2 e della situazione",'f2':"Stima dell'importo rimborsabile",'f3':'Risposta entro 24h su WhatsApp','f4':'Nessun impegno','step1-btn':'Inizia gratuitamente','after-badge':'Dopo ricezione','step2-label':'Fase 2 — Pratica completa','step2-sub':"Commissione solo dopo aver ricevuto il rimborso IRS. Zero rischio.",'f5':'Preparazione completa della dichiarazione IRS','f6':"Invio ufficiale all'IRS a tuo nome",'f7':"Monitoraggio fino al rimborso",'f8':'Supporto WhatsApp incluso','f9':"Paghi solo se ricevi denaro",'step2-btn':'Avvia la mia richiesta','comm-strong':'Pagamento dopo ricezione — zero rischio per te','comm-span':"La nostra commissione del 20% viene addebitata solo dopo che l'IRS ti invia il rimborso. Se non ricevi nulla, non paghi nulla.",'how-tag':'Come funziona','how-h2':'4 passi.<br>Tutto su WhatsApp.','how-lead':"Nessun appuntamento, nessuno spostamento. Tutto online.",'s1-title':'Simulazione gratuita','s1-desc':"Inviaci un messaggio su WhatsApp. Ti diciamo entro 24h se sei idoneo e quanto puoi recuperare.",'s2-title':'Inviaci i tuoi documenti','s2-desc':'Via WhatsApp — foto o PDF. Abbiamo bisogno di questi 4 elementi:','doc1':'Modulo W-2','doc2':'Foto del passaporto','doc3':'Foto del visto','doc4':'Social Security Number','s3-title':"Inviamo la richiesta all'IRS",'s3-desc':"Prepariamo e inviamo la tua dichiarazione. Follow-up completo.",'s4-title':"Il denaro arriva sul tuo conto",'s4-desc':"In 4-8 settimane, il rimborso arriva sul tuo conto in dollari. Commissione del 20% sull'importo ricevuto.",'acc-tag':'Conto in dollari','acc-h2':'Non hai ancora un<br>conto USD?','acc-lead':"L'IRS invia i rimborsi in dollari. Ecco le migliori opzioni — tutte gratuite.",'rec-badge':'Consigliato','free-badge1':'Gratuito','free-badge2':'Gratuito','rev-desc':'Conto multivaluta con IBAN USD integrato. Ideale per rimborsi IRS.','wise-desc':"Conto USD con routing number americano — perfetto per l'IRS.",'pay-desc':'Molto popolare nella diaspora. Conto USD con carta. 200+ paesi.','cta-h2':"Inizia con la<br>simulazione. È gratuita.",'cta-p':"Un messaggio WhatsApp è sufficiente. Ti rispondiamo entro 24h.",'wa-msg':'"Ciao, voglio fare la simulazione gratuita per il mio Tax Refund USA."','cta-btn-txt':'Simulazione gratuita — WhatsApp','cta-fine':'Simulazione gratuita · 20% solo dopo ricezione','testi-tag':'Testimonianze','testi-h2':'Hanno recuperato<br>i loro soldi.','testi-lead':"Centinaia di persone hanno già ricevuto il rimborso IRS grazie a TaxBackUSA.",'t1-text':"Ho lavorato 2 anni in Florida con un J-1. Non sapevo nemmeno di poter recuperare soldi. In 6 settimane erano sul mio conto Revolut!",'t1-name':'Marie C.','t1-meta':'J-1 · Florida · Francia 🇫🇷','t2-text':"Processo semplicissimo. Ho inviato i documenti su WhatsApp, hanno gestito tutto. Soldi arrivati in 5 settimane.",'t2-name':'Lucas P.','t2-meta':'H-2B · Colorado · Spagna 🇪🇸','t3-text':"3 anni di tasse recuperate in un colpo. Non pensavo fosse ancora possibile. Grazie TaxBackUSA!",'t3-name':'Sofia A.','t3-meta':'H-1B · New York · Italia 🇮🇹','t4-text':"Seri e veloci. Avevo paura che fosse complicato ma mi hanno accompagnato ad ogni passo. Raccomando al 100%.",'t4-name':'Erik K.','t4-meta':'J-1 · California · Norvegia 🇳🇴','faq-tag':'FAQ','faq-h2':'Domande frequenti','q1':'La simulazione è davvero gratuita?','a1':"Sì, 100% gratuita e senza impegno.",'q2':'Quando pago il 20%?','a2':"Dopo aver ricevuto il rimborso. Se non ricevi nulla, non paghi nulla.",'q3':"Sono tornato 3 anni fa — è ancora possibile?",'a3':"Sì. L'IRS accetta richieste fino a 3 anni indietro (2023–2025).",'q4':"Non ho più il mio W-2 — cosa fare?",'a4':"Richiedilo al tuo ex datore o recuperalo sul portale IRS.",'q5':'È legale?','a5':"100% legale. È un diritto previsto dalla legge americana.",'q6':'Revolut è sufficiente?','a6':"Sì, perfettamente accettato dall'IRS. Wise e Payoneer funzionano bene.",'footer-p1':'Servizio di recupero tasse americane — 100% online · WhatsApp: +33 6 11 72 93 46','footer-p2':'© 2026 TaxBack USA — Simulazione gratuita · Commissione 20% dopo ricezione','wa-text':'Ciao, voglio fare la simulazione gratuita per il mio Tax Refund USA. Ho lavorato negli Stati Uniti con un visto di lavoro.'},
+no:{flag:'🇳🇴',code:'NO','wa-float-text':'Gratis simulering →','nav-cta':'Gratis simulering →','hero-badge':'✦ 100% gratis simulering — Ingen forpliktelse','hero-h1':'Jobbet du i USA?','hero-accent':'Få pengene dine tilbake.','hero-sub':"Arbeidsvisum + W-2 — du har kanskje tusenvis av dollar som venter på deg. Vi tar oss av alt. Du betaler bare etter å ha mottatt refusjonen.",'hero-btn1-txt':'Gratis simulering på WhatsApp','hero-btn2':'Slik fungerer det','stat1':'Gjennomsnittlig refusjon','stat2':'Gjenopprettbar periode','stat3':'IRS-frist','stat4':'Online','elig-tag':'Støtteberettigelse','elig-h2':'3 vilkår.<br>Det er alt.','elig-lead':"Hvis du krysser av disse 3 boksene, har du rett til IRS-refusjon — uansett hvor du bor i dag.",'cond1-title':'Amerikansk arbeidsvisum','cond1-desc':"H-1B, H-2B, H-2A, J-1, L-1, O-1, TN… Ethvert visum som tillot deg å jobbe lovlig i USA.",'cond2-title':'Ditt W-2-skjema','cond2-desc':"Skattedokumentet din amerikanske arbeidsgiver ga deg hvert år.",'cond3-title':'En dollarkonto','cond3-desc':"Revolut, Wise, Payoneer… Enhver konto som godtar USD-overføringer.",'price-tag':'Priser','price-h2':'Enkelt, transparent<br>og risikofritt.','price-lead':"Simuleringen er gratis. Provisjon forfaller bare etter mottak.",'step1-label':'Trinn 1','step1-sub':"Støtteberettigelsesjekk — gratis og ingen forpliktelse",'f1':"Analyse av din W-2 og situasjon",'f2':'Estimert refusjonsbeløp','f3':'Svar innen 24t på WhatsApp','f4':'Ingen forpliktelse','step1-btn':'Start gratis','after-badge':'Etter mottak','step2-label':'Trinn 2 — Fullstendig sak','step2-sub':"Provisjon kun etter mottak av IRS-refusjon. Null risiko.",'f5':'Fullstendig forberedelse av IRS-erklæringen','f6':"Offisiell innsending til IRS",'f7':"Oppfølging til refusjonen",'f8':'WhatsApp-støtte inkludert','f9':"Du betaler bare hvis du mottar penger",'step2-btn':'Start kravet mitt','comm-strong':'Betaling etter mottak — null risiko for deg','comm-span':"Vår provisjon på 20% belastes kun etter at IRS har sendt deg refusjonen. Mottar du ingenting, betaler du ingenting.",'how-tag':'Slik fungerer det','how-h2':'4 trinn.<br>Alt på WhatsApp.','how-lead':"Ingen avtaler, ingen reising. Alt skjer online.",'s1-title':'Gratis simulering','s1-desc':"Send oss en WhatsApp-melding. Vi analyserer situasjonen og forteller deg innen 24t.",'s2-title':'Send oss dokumentene dine','s2-desc':'Via WhatsApp — foto eller PDF. Vi trenger disse 4:','doc1':'W-2-skjema','doc2':'Passbilde','doc3':'Visumbilde','doc4':'Social Security Number','s3-title':"Vi sender inn kravet til IRS",'s3-desc':"Vi forbereder og sender offisielt inn erklæringen. Full oppfølging.",'s4-title':"Pengene kommer inn på kontoen",'s4-desc':"I løpet av 4-8 uker ankommer refusjonen. Provisjon på 20% gjøres opp av mottatt beløp.",'acc-tag':'Dollarkonto','acc-h2':'Ingen USD-konto<br>ennå?','acc-lead':"IRS sender refusjoner i dollar. Her er de beste alternativene — alle gratis.",'rec-badge':'Anbefalt','free-badge1':'Gratis','free-badge2':'Gratis','rev-desc':'Multivalutakonto med integrert USD IBAN. Ideell for IRS-refusjoner.','wise-desc':"USD-konto med amerikansk routingnummer — perfekt for IRS.",'pay-desc':'Svært populær i diasporaen. USD-konto med kort. 200+ land.','cta-h2':"Start med<br>simuleringen. Det er gratis.",'cta-p':"Én WhatsApp-melding er nok. Vi svarer innen 24t.",'wa-msg':'"Hei, jeg vil gjøre den gratis simuleringen for min USA Tax Refund."','cta-btn-txt':'Gratis simulering — WhatsApp','cta-fine':'Gratis simulering · 20% kun etter mottak','testi-tag':'Anbefalinger','testi-h2':'De fikk pengene<br>sine tilbake.','testi-lead':'Hundrevis av mennesker har allerede mottatt sin IRS-refusjon takket være TaxBackUSA.','t1-text':"Jeg jobbet 2 år i Florida på et J-1. Visste ikke engang at jeg kunne få penger tilbake. Etter 6 uker var det på Revolut-kontoen min!",'t1-name':'Marie C.','t1-meta':'J-1 · Florida · Frankrike 🇫🇷','t2-text':"Supersimpel prosess. Sendte dokumentene på WhatsApp, de håndterte alt. Pengene kom etter 5 uker.",'t2-name':'Lucas P.','t2-meta':'H-2B · Colorado · Spania 🇪🇸','t3-text':"3 års skatter tilbake på én gang. Trodde ikke det var mulig etter så lang tid. Takk TaxBackUSA!",'t3-name':'Sofia A.','t3-meta':'H-1B · New York · Italia 🇮🇹','t4-text':"Seriøse og raske. Var redd det skulle være komplisert, men de fulgte meg hele veien. Anbefaler 100%.",'t4-name':'Erik K.','t4-meta':'J-1 · California · Norge 🇳🇴','faq-tag':'FAQ','faq-h2':'Vanlige spørsmål','q1':'Er simuleringen virkelig gratis?','a1':"Ja, 100% gratis og ingen forpliktelse.",'q2':'Når betaler jeg de 20%?','a2':"Etter mottak. Hvis du ikke mottar noe, betaler du ingenting.",'q3':"Jeg dro for 3 år siden — er det mulig?",'a3':"Ja. IRS godtar krav opptil 3 år tilbake (2023–2025).",'q4':"Jeg har ikke W-2 lenger — hva gjør jeg?",'a4':"Be om den fra din tidligere arbeidsgiver eller hent den på IRS-portalen.",'q5':'Er det lovlig?','a5':"100% lovlig. Tax Refund er en rettighet i henhold til amerikansk lov.",'q6':'Er Revolut nok?','a6':"Ja, fullt ut akseptert av IRS. Wise og Payoneer fungerer også.",'footer-p1':'Amerikansk skatterefusjonstjeneste — 100% online · WhatsApp: +33 6 11 72 93 46','footer-p2':'© 2026 TaxBack USA — Gratis simulering · 20% provisjon etter mottak','wa-text':'Hei, jeg vil gjøre den gratis simuleringen for min USA Tax Refund. Jeg jobbet i USA på et arbeidsvisum.'}
+};
+
+function openWA() {
+  const msg = encodeURIComponent(T[LANG]['wa-text']);
+  window.open('https://wa.me/' + WA + '?text=' + msg, '_blank');
+}
+
+function setLang(lang) {
+  LANG = lang;
+  const t = T[lang];
+  document.getElementById('lFlag').textContent = t.flag;
+  document.getElementById('lCode').textContent = t.code;
+  document.documentElement.lang = lang;
+
+  const textKeys = ['wa-float-text','nav-cta','hero-badge','hero-sub','hero-btn1-txt','hero-btn2',
+    'stat1','stat2','stat3','stat4',
+    'elig-tag','elig-lead','cond1-title','cond1-desc','cond2-title','cond2-desc','cond3-title','cond3-desc',
+    'price-tag','price-lead','step1-label','step1-sub','f1','f2','f3','f4','step1-btn',
+    'after-badge','step2-label','step2-sub','f5','f6','f7','f8','f9','step2-btn',
+    'comm-strong','comm-span',
+    'how-tag','how-lead','s1-title','s1-desc','s2-title','s2-desc',
+    'doc1','doc2','doc3','doc4',
+    's3-title','s3-desc','s4-title','s4-desc',
+    'acc-tag','acc-lead','rec-badge','free-badge1','free-badge2',
+    'rev-desc','wise-desc','pay-desc',
+    'cta-p','wa-msg','cta-btn-txt','cta-fine',
+    'testi-tag','testi-lead',
+    't1-text','t1-name','t1-meta','t2-text','t2-name','t2-meta',
+    't3-text','t3-name','t3-meta','t4-text','t4-name','t4-meta',
+    'faq-tag','faq-h2',
+    'q1','a1','q2','a2','q3','a3','q4','a4','q5','a5','q6','a6',
+    'footer-p1','footer-p2'];
+
+  textKeys.forEach(k => {
+    const el = document.getElementById(k);
+    if (el && t[k]) el.textContent = t[k];
+  });
+
+  ['elig-h2','price-h2','how-h2','acc-h2','cta-h2','testi-h2'].forEach(k => {
+    const el = document.getElementById(k);
+    if (el && t[k]) el.innerHTML = t[k];
+  });
+
+  const h1 = document.getElementById('hero-h1');
+  if (h1) h1.innerHTML = t['hero-h1'] + '<br><span class="accent" id="hero-accent">' + t['hero-accent'] + '</span>';
+}
+
+// ── SCROLL REVEAL ──
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// ── NAV SHRINK ON SCROLL ──
+window.addEventListener('scroll', () => {
+  document.querySelector('nav').classList.toggle('scrolled', window.scrollY > 60);
+}, { passive: true });
+
+// ── HERO PARTICLES ──
+(function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    const size = Math.random() * 4 + 2;
+    dot.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      bottom:-10px;
+      animation-duration:${Math.random()*8+6}s;
+      animation-delay:${Math.random()*6}s;
+    `;
+    container.appendChild(dot);
+  }
+})();
+
+// ── COUNTER ANIMATION ──
+const statsObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.querySelectorAll('.stat-val[data-count]').forEach(el => {
+      const target = parseInt(el.dataset.count);
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      const duration = 1800;
+      const start = Date.now();
+      const step = () => {
+        const progress = Math.min((Date.now() - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(target * eased);
+        el.textContent = prefix + current.toLocaleString('en-US').replace(',', ' ') + suffix;
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    statsObs.unobserve(e.target);
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('.stats-bar').forEach(el => statsObs.observe(el));
+</script>
+
+</body>
+</html>
